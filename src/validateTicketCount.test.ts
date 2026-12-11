@@ -4,4 +4,7 @@ test('should throw error when ticket count is 0', () => {
     });
 test('should throw error when ticket count is not a whole number',()=>{
     expect(()=> validateTicketCount(1.5, 4)).toThrow("tickets count must be a whole number of at least 1")
-})    
+});
+test("'should throw error when ticket count exceeds available seats'",()=>{
+    expect(()=> validateTicketCount(5,4)).toThrow("not enough seats available")
+});    

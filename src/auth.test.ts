@@ -1,8 +1,9 @@
 import  request  from "supertest";
 import { createApp } from "./app.js";
+import { createDb } from "./db.js";
 
 test('should register a user with valid details and return 201',async()=>{
-    const res = await request(createApp()).post('/api/auth/register').send({
+    const res = await request(createApp(createDb(':memory:'))).post('/api/auth/register').send({
     "name":"tester",
     "email":"test@gmail.com",
     "password":"Aabcd1234!@#$"
@@ -13,7 +14,7 @@ test.each([
   ['simple address', 'test@gmail.com'],
   ['multi-label domain', 'user@mail.example.co.in'],
 ])('should return 201 when email is %s', async (label, goodEmail) => {
-  const res = await request(createApp()).post('/api/auth/register').send({
+  const res = await request(createApp(createDb(':memory:'))).post('/api/auth/register').send({
     "name":"tester",
     "email":goodEmail,
     "password":"Aabcd1234!@#$"        
@@ -34,7 +35,7 @@ test.each([
     ['consecutive dots in domain', 'a@b..com'],
 ])
 ('should return 400 when email is %s', async(_label, badEmail)=>{
-    const res = await request(createApp()).post('/api/auth/register').send({
+    const res = await request(createApp(createDb(':memory:'))).post('/api/auth/register').send({
     "name":"tester",
     "email":badEmail,
     "password":"Aabcd1234!@#$"        
@@ -46,7 +47,7 @@ test.each([
     ['is valid','aA1@xy'],
 ])
 ('should return 201 when password',async(_label,goodPassword)=>{
-    const res = await request(createApp()).post('/api/auth/register').send({
+    const res = await request(createApp(createDb(':memory:'))).post('/api/auth/register').send({
     "name":"tester",
     "email":'test@gmail.com',
     "password":goodPassword,        
@@ -67,7 +68,7 @@ test.each([
     ['has no _','aA1_xy'],
 ])
 ('should return 400 when password %s',async(_label,badPassword)=>{
-    const res = await request(createApp()).post('/api/auth/register').send({
+    const res = await request(createApp(createDb(':memory:'))).post('/api/auth/register').send({
     "name":"tester",
     "email":'test@gmail.com',
     "password":badPassword,        

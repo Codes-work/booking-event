@@ -1,6 +1,7 @@
 import express from "express";
 import { isValidEmail,isValidPassword } from "./validators.js";
-export function createApp(){
+import type { Db } from "./db.js";
+export function createApp(db:Db){
     const app = express()
     app.use(express.json())
     app.post('/api/auth/register',(req,res)=>{

@@ -16,7 +16,7 @@ test.each([
   const res = await request(createApp()).post('/api/auth/register').send({
     "name":"tester",
     "email":goodEmail,
-    "password":"abcd1234!@#$"        
+    "password":"Aabcd1234!@#$"        
     });
     expect(res.status).toBe(201);
 });
@@ -37,8 +37,40 @@ test.each([
     const res = await request(createApp()).post('/api/auth/register').send({
     "name":"tester",
     "email":badEmail,
-    "password":"abcd1234!@#$"        
+    "password":"Aabcd1234!@#$"        
     });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("invalid email");
+})
+test.each([
+    ['is valid','aA1@xy'],
+])
+('should return 201 when password',async(_label,goodPassword)=>{
+    const res = await request(createApp()).post('/api/auth/register').send({
+    "name":"tester",
+    "email":'test@gmail.com',
+    "password":goodPassword,        
+    });
+    expect(res.status).toBe(201);
+})
+test.each([
+    ['has no capital letter','abc12@'],
+    ['is too short','aA1@'],
+    ['is 5 characters long', 'aA1@x'],
+    ['has no small letter','A12@#$'],
+    ['has no symbols','abAB12'],
+    ['has no numbers','abAB!@'],
+    ['is null',null],
+    ['is empty string',''],
+    ['is undefined',undefined],
+    ['is a number, not a string',1234],
+])
+('should return 400 when password %s',async(_label,badPassword)=>{
+    const res = await request(createApp()).post('/api/auth/register').send({
+    "name":"tester",
+    "email":'test@gmail.com',
+    "password":badPassword,        
+    });
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe("password should have minimum length of 6, capital and small letter, numbers and symbols");
 })

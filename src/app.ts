@@ -5,7 +5,8 @@ export function createApp(){
     app.use(express.json())
     app.post('/api/auth/register',(req,res)=>{
         const data = req.body || {}
-        if( typeof(data.email) !== 'string' || data.email.trim() === ''){
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        if( typeof(data.email) !== 'string' ||  !emailRegex.test(data.email.trim())){
             return res.status(400).json({error:"invalid email"})
         }
         res.status(201).send()

@@ -6,7 +6,7 @@ export function createApp(){
     app.post('/api/auth/register',(req,res)=>{
         const data = req.body || {}
         if(data.email === undefined){
-            return res.status(400).json({error:"missing email data"})
+            return res.status(400).json({error:"invalid email"})
         }
         res.status(201).send()
     })

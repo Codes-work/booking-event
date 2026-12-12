@@ -10,6 +10,17 @@ test('should register a user with valid details and return 201',async()=>{
     expect(res.status).toBe(201);
 })
 test.each([
+  ['simple address', 'test@gmail.com'],
+  ['multi-label domain', 'user@mail.example.co.in'],
+])('should return 201 when email is %s', async (label, goodEmail) => {
+  const res = await request(createApp()).post('/api/auth/register').send({
+    "name":"tester",
+    "email":goodEmail,
+    "password":"abcd1234!@#$"        
+    });
+    expect(res.status).toBe(201);
+});
+test.each([
     ['empty string', ''],
     ['null', null],
     ['a number', 12345],

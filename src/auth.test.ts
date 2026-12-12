@@ -5,7 +5,7 @@ test('should register a user with valid details and return 201',async()=>{
     const res = await request(createApp()).post('/api/auth/register').send({
     "name":"tester",
     "email":"test@gmail.com",
-    "password":"abcd1234!@#$"
+    "password":"Aabcd1234!@#$"
     });
     expect(res.status).toBe(201);
 })
@@ -64,6 +64,7 @@ test.each([
     ['is empty string',''],
     ['is undefined',undefined],
     ['is a number, not a string',1234],
+    ['has no _','aA1_xy'],
 ])
 ('should return 400 when password %s',async(_label,badPassword)=>{
     const res = await request(createApp()).post('/api/auth/register').send({

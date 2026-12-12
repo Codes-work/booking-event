@@ -1,6 +1,7 @@
 import express from "express";
 import { isValidEmail,isValidPassword } from "./validators.js";
 import type { Db } from "./db.js";
+import bcrypt from "bcryptjs";
 export function createApp(db:Db){
     const app = express()
     app.use(express.json())
@@ -12,7 +13,20 @@ export function createApp(db:Db){
         if(!isValidPassword(data.password)){
             return res.status(400).json({error:"password should have minimum length of 6, capital and small letter, numbers and symbols"})
         }
-        res.status(201).send()
+        const hashed = bcrypt.hashSync(data.password,10)
+        const email = data.email.trim()
+        try{
+            db.prepare(`INSERT INTO users (name,email,password_hash)
+                    VALUES(?,?,?)`
+            ).run(data.name,email,hashed);
+            return res.status(201).json({message:"user registered successfully"})
+        }catch(error:any){
+            if(error.code === "SQLITE_CONSTRAINT_UNIQUE"){
+                return res.status(409).json({error:"Email already registered"})
+            }
+            console.error(error);
+            return res.status(500).json({error:"Something went wrong"})
+        }
     })
     return app
 }

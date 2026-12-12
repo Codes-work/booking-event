@@ -20,6 +20,7 @@ test.each([
     ['missing username', '@something'],
     ['missing @', 'something.something'],
     ['missing dot in domain', 'something@something'],
+    ['consecutive dots in domain', 'a@b..com'],
 ])
 ('should return 400 when email is %s', async(_label, badEmail)=>{
     const res = await request(createApp()).post('/api/auth/register').send({

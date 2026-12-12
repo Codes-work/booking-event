@@ -1,6 +1,7 @@
 import  request  from "supertest";
 import { createApp } from "./app.js";
 import { createDb} from "./db.js";
+import bcrypt from "bcryptjs";
 
 test('should register a user with valid details and return 201',async()=>{
     const res = await request(createApp(createDb(':memory:'))).post('/api/auth/register').send({
@@ -91,4 +92,17 @@ test('should return 409 when registering with same email twice',async()=>{
     expect(res.status).toBe(409);
     expect(res.body.error).toBe("Email already registered");
     db.close();
+})
+test('should not store password as plain text',async()=>{
+    const db = createDb(':memory:')
+    const app = createApp(db)
+    const user ={
+        name:"test user",
+        email:'test@gmail.com',
+        password:"Ab12!@"}
+    const firstRes = await request(app).post('/api/auth/register').send(user);
+    expect(firstRes.status).toBe(201);
+    const row = db.prepare('SELECT * FROM users WHERE email = ?').get('test@gmail.com') as any;
+    expect(row).toBeDefined();
+    expect(bcrypt.compareSync(user.password,row.password_hash)).toBe(true);
 })

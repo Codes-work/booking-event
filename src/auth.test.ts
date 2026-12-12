@@ -1,6 +1,6 @@
 import  request  from "supertest";
 import { createApp } from "./app.js";
-import { createDb } from "./db.js";
+import { createDb} from "./db.js";
 
 test('should register a user with valid details and return 201',async()=>{
     const res = await request(createApp(createDb(':memory:'))).post('/api/auth/register').send({
@@ -75,4 +75,20 @@ test.each([
     });
     expect(res.status).toBe(400)
     expect(res.body.error).toBe("password should have minimum length of 6, capital and small letter, numbers and symbols");
+})
+
+test('should return 409 when registering with same email twice',async()=>{
+    const db = createDb(':memory:')
+    const app = createApp(db)
+    const user ={
+        name:"test user",
+        email:'test@gmail.com',
+        password:"Ab12!@"
+    }
+    const firstRes = await request(app).post('/api/auth/register').send(user);
+    expect(firstRes.status).toBe(201);
+    const res = await request(app).post('/api/auth/register').send(user);
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe("Email already registered");
+    db.close();
 })

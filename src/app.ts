@@ -5,7 +5,7 @@ export function createApp(){
     app.use(express.json())
     app.post('/api/auth/register',(req,res)=>{
         const data = req.body || {}
-        if(data.email === undefined){
+        if( typeof(data.email) !== 'string' || data.email.trim() === ''){
             return res.status(400).json({error:"invalid email"})
         }
         res.status(201).send()

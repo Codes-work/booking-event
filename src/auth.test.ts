@@ -14,6 +14,7 @@ test.each([
     ['null', null],
     ['a number', 12345],
     ['undefined', undefined],
+    ['whitespace only', '   '],
 ])
 ('should return 400 when email is %s', async(_label, badEmail)=>{
     const res = await request(createApp()).post('/api/auth/register').send({

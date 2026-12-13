@@ -30,3 +30,45 @@ export async function registerAndLogin(
   }
   return loginRes.body.token;
 }
+
+export function eventData(app: Express, db: Db,
+    overrides: Partial<{
+        code: string;
+        name: string;
+        venue: string;
+        category: string;
+        date_time: string;
+        price: number;
+        seats_available: number;
+    }> = {}
+) {
+    const event = {
+        code: 'EVT001',
+        name: 'Tech Conference',
+        venue: 'Kochi',
+        category: 'Technology',
+        date_time: new Date(Date.now() + 7 * 86400000).toISOString(),
+        price: 500,
+        seats_available: 100,
+        ...overrides
+    };
+
+    const result = db.prepare(`
+        INSERT INTO events
+        (code, name, venue, category, date_time, price, seats_available)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(
+        event.code,
+        event.name,
+        event.venue,
+        event.category,
+        event.date_time,
+        event.price,
+        event.seats_available
+    );
+
+    return {
+        ...event,
+        id: Number(result.lastInsertRowid)
+    };
+}

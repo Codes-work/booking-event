@@ -3,6 +3,7 @@ import { isValidName,isValidEmail,isValidPassword } from "./validators.js";
 import type { Db } from "./db.js";
 import bcrypt from "bcryptjs";
 import { signToken } from "./token.js";
+import { authenticate,requireAdmin } from "./middleware/auth.js";
 export function createApp(db:Db){
     const app = express()
     app.use(express.json())
@@ -50,5 +51,6 @@ export function createApp(db:Db){
         }
         return res.status(200).json({message:"login success",token:signToken({userId:user.id,role:user.role})})
     })
+    app.post('/api/events',authenticate,requireAdmin,(req,res)=>{})
     return app
 }

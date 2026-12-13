@@ -2,6 +2,7 @@ import  request  from "supertest";
 import { createApp } from "./app.js";
 import { createDb} from "./db.js";
 import bcrypt from "bcryptjs";
+import { verifyToken } from "./token.js";
 
 test('should register a user with valid details and return 201',async()=>{
     const res = await request(createApp(createDb(':memory:'))).post('/api/auth/register').send({
@@ -121,4 +122,56 @@ test.each([
     });
     expect(res.status).toBe(400)
     expect(res.body.error).toBe("invalid name");
+})
+test.each([
+    ['password is wrong','test@gmail.com','Ba12!@'],
+    ['email is unknown','t@gmail.com','Ab12!@'],
+])
+('should return 401 when %s',async(_label,email,password)=>{
+    const db = createDb(':memory:')
+    const app = createApp(db)
+    const firstRes = await request(app).post('/api/auth/register').send({
+        name:"test user",
+        email:"test@gmail.com",
+        password:"Ab12!@",
+    })
+    expect(firstRes.status).toBe(201)
+    const res = await request(app).post('/api/auth/login').send({
+        email:email,
+        password:password,
+    })
+    expect(res.status).toBe(401)
+    expect(res.body.error).toBe("wrong credentials")
+})
+test('should return 200 when login credentials are valid',async()=>{
+    const db = createDb(':memory:')
+    const app = createApp(db)
+    const firstRes = await request(app).post('/api/auth/register').send({
+        name:"test user",
+        email:"test@gmail.com",
+        password:"Ab12!@",
+    })
+    const user = db.prepare(
+    'SELECT id FROM users WHERE email = ?'
+    ).get('test@gmail.com') as { id: number };
+
+    expect(firstRes.status).toBe(201)
+    const res = await request(app).post('/api/auth/login').send({
+        email:"test@gmail.com",
+        password:"Ab12!@",
+    })
+    expect(res.status).toBe(200)
+    const decoded = verifyToken(res.body.token) 
+    expect(decoded.userId).toBe(user.id)
+    expect(res.body.message).toBe("login success")
+})
+test.each([
+    ['email is missing', 'password', 'Ab12!@', 'email is required'],
+    ['password is missing', 'email', 'test@gmail.com', 'password is required'],
+])('should return 400 when %s',async(_label,field,value,expectedError)=>{
+    const res = await request(createApp(createDb(':memory:'))).post('/api/auth/login').send({
+        [field]:value
+    })
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe(expectedError);
 })

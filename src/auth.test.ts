@@ -175,3 +175,23 @@ test.each([
     expect(res.status).toBe(400)
     expect(res.body.error).toBe(expectedError);
 })
+test.each([
+    ['email is numeric',12345,'Ab12!@'],
+    ['password is numeric','test@gmail.com',12345],
+])
+('should return 400 when %s',async(_label,email,password)=>{
+    const db = createDb(':memory:')
+    const app= createApp(db)
+    const firstRes = await request(app).post('/api/auth/register').send({
+        name:"test user",
+        email:"test@gmail.com",
+        password:"Ab12!@",
+    })
+    expect(firstRes.status).toBe(201)
+    const res = await request(app).post('/api/auth/login').send({
+        email:email,
+        password:password,
+    })
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe("invalid data")
+})

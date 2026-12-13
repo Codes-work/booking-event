@@ -87,3 +87,42 @@ test.each([
     expect(res.body.error).toBe("invalid data")
 
 })
+test('should return 200 when a logged in user view upcoming event',async()=>{
+    const db= createDb(':memory:')
+    const app = createApp(db)
+    const userToken = await registerAndLogin(app, db, { email: 'user@example.com' });
+    const insertEvent = db.prepare(`
+        INSERT INTO events
+        (code, name, venue, category, date_time, price, seats_available)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    insertEvent.run(
+        'EVT001', 'Past Event', 'Kochi', 'Tech',
+        '2026-01-01 10:00:00', 500, 100
+    );
+    insertEvent.run(
+        'EVT002', 'Upcoming Event 1', 'Kochi', 'Tech',
+        new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(), 500, 100
+    );
+    insertEvent.run(
+        'EVT003', 'Upcoming Event 2', 'Kochi', 'Music',
+        new Date(Date.now() + 12 * 24 * 3600 * 1000).toISOString(), 300, 50
+    );
+
+    const res = await request(app)
+        .get('/api/events')
+        .set('Authorization',`Bearer ${userToken}`)
+    
+    expect(res.status).toBe(200)    
+    expect(res.body.events.map((event: any) => event.code)).toEqual([
+        'EVT002',
+        'EVT003'
+    ]);
+})
+
+test('should return 401 when view upcoming event with no token',async()=>{
+    const res = await request(createApp(createDb(':memory:')))
+        .get('/api/events')
+    expect(res.status).toBe(401)
+    expect(res.body.error).toBe("authentication required")    
+})

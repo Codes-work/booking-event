@@ -39,6 +39,9 @@ export function createApp(db:Db){
             const expectedError = data.email ? "password is required" :"email is required"
             return res.status(400).json({error:expectedError})
         }
+        if (typeof(data.email) !== 'string' || typeof(data.password) !== 'string'){
+            return res.status(400).json({error:"invalid data"})
+        }
         const user = db.prepare(
         'SELECT * FROM users WHERE email = ?'
         ).get(data.email.trim()) as any;

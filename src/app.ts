@@ -75,5 +75,13 @@ export function createApp(db:Db){
         }
 
     })
+    app.get('/api/events',authenticate,(req,res)=>{
+        const events = db.prepare(`
+        SELECT * FROM events
+        WHERE date_time > ?
+        ORDER BY date_time ASC
+    `   ).all(new Date().toISOString());
+        return res.status(200).json({events});
+    })
     return app
 }

@@ -133,5 +133,67 @@ export function createApp(db:Db){
             return res.status(500).json({error: "Something went wrong"});
         }
     })
+    app.get('/api/bookings/me', authenticate, (req, res) => {
+        const bookings = db.prepare(`
+            SELECT
+                bookings.*,
+                events.name AS event_name,
+                events.date_time AS date_time
+            FROM bookings
+            JOIN events ON bookings.event_id = events.id
+            WHERE bookings.user_id = ?
+            ORDER BY bookings.booked_at DESC
+        `).all(req.user!.userId);
+
+        return res.status(200).json({ bookings });
+    });
+
+    app.post('/api/bookings/:id/cancel',authenticate,(req,res)=>{
+        const booking = db.prepare(`
+        SELECT *
+        FROM bookings
+        WHERE id = ?
+    `   ).get(req.params.id) as any;
+        if(!booking){
+            return res.status(404).json({error:"booking not found"})
+        }
+        if(booking.user_id !== req.user!.userId){
+            return res.status(403).json({error:"forbidden"})
+        }
+        if(booking.status === 'cancelled'){
+            return res.status(409).json({error:"booking already cancelled"})
+        }
+        const event = db.prepare(`
+        SELECT * FROM events
+        WHERE id = ?
+    `   ).get(booking.event_id) as any;
+
+        if(new Date(event.date_time).getTime() < Date.now()){
+            return res.status(400).json({error:"event has already started"})
+        }
+        try{
+        const cancelBooking = db.transaction(() => {
+            const result = db.prepare(`
+                UPDATE bookings
+                SET status = 'cancelled'
+                WHERE id = ? AND status = 'confirmed'
+            `).run(booking.id);
+
+            db.prepare(`
+                UPDATE events
+                SET seats_available = seats_available + ?
+                WHERE id = ?
+            `).run(booking.tickets, booking.event_id);
+        });
+        cancelBooking();
+        return res.status(200).json({ message: "Booking cancelled successfully"});
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            error: "Something went wrong"
+        });
+    }
+    })
     return app
 }

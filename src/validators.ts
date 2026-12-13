@@ -11,3 +11,7 @@ export function isValidPassword(password: unknown): boolean{
     if(!/[!@#$%&*]/.test(password)) return false
     return true
 }
+export function isValidName(name: unknown): boolean{
+    if (typeof name !== 'string') return false;
+    return name.trim() !== ""
+}

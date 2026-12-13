@@ -106,3 +106,19 @@ test('should not store password as plain text',async()=>{
     expect(row).toBeDefined();
     expect(bcrypt.compareSync(user.password,row.password_hash)).toBe(true);
 })
+test.each([
+    ['empty string', ''],
+    ['null', null],
+    ['a number', 12345],
+    ['undefined', undefined],
+    ['whitespace only', '   '],
+])
+('should return 400 when name is %s',async(_label,badName)=>{
+    const res = await request(createApp(createDb(':memory:'))).post('/api/auth/register').send({
+        name:badName,
+        email:'test@gmail.com',
+        password:"Ab12!@",
+    });
+    expect(res.status).toBe(400)
+    expect(res.body.error).toBe("invalid name");
+})

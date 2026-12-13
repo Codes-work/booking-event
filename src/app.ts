@@ -51,6 +51,8 @@ export function createApp(db:Db){
         }
         return res.status(200).json({message:"login success",token:signToken({userId:user.id,role:user.role})})
     })
-    app.post('/api/events',authenticate,requireAdmin,(req,res)=>{})
+    app.post('/api/events',authenticate,requireAdmin,(req,res)=>{
+        res.sendStatus(501)
+    })
     return app
 }

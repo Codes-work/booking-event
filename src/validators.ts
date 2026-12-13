@@ -11,7 +11,53 @@ export function isValidPassword(password: unknown): boolean{
     if(!/[!@#$%&*]/.test(password)) return false
     return true
 }
-export function isValidName(name: unknown): boolean{
+export function isNonBlankString(name: unknown): boolean{
     if (typeof name !== 'string') return false;
     return name.trim() !== ""
+}
+export function isValidEvent(event: unknown): boolean {
+    if (typeof event !== 'object' || event === null) {
+        return false;
+    }
+
+    if (
+        !('code' in event) ||
+        !('name' in event) ||
+        !('venue' in event) ||
+        !('category' in event) ||
+        !('date_time' in event) ||
+        !('price' in event) ||
+        !('seats_available' in event)
+    ) {
+        return false;
+    }
+
+    if (
+        !isNonBlankString(event.code) ||
+        !isNonBlankString(event.name) ||
+        !isNonBlankString(event.venue) ||
+        !isNonBlankString(event.category)
+    ) {
+        return false;
+    }
+
+    if (typeof event.price !== 'number' || event.price < 0) {
+        return false;
+    }
+
+    if (
+        typeof event.seats_available !== 'number' ||
+        !Number.isInteger(event.seats_available) ||
+        event.seats_available < 0
+    ) {
+        return false;
+    }
+
+    if (
+        typeof event.date_time !== 'string' ||
+        Number.isNaN(Date.parse(event.date_time))
+    ) {
+        return false;
+    }
+    return true;
 }

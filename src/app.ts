@@ -2,6 +2,7 @@ import express from "express";
 import { isValidName,isValidEmail,isValidPassword } from "./validators.js";
 import type { Db } from "./db.js";
 import bcrypt from "bcryptjs";
+import { signToken } from "./token.js";
 export function createApp(db:Db){
     const app = express()
     app.use(express.json())
@@ -31,6 +32,20 @@ export function createApp(db:Db){
             console.error(error);
             return res.status(500).json({error:"Something went wrong"})
         }
+    })
+    app.post('/api/auth/login',(req,res)=>{
+        const data = req.body || {}
+        if (!data.email || !data.password){
+            const expectedError = data.email ? "password is required" :"email is required"
+            return res.status(400).json({error:expectedError})
+        }
+        const user = db.prepare(
+        'SELECT * FROM users WHERE email = ?'
+        ).get(data.email.trim()) as any;
+        if(user === undefined || !bcrypt.compareSync(data.password,user.password_hash)){
+            return res.status(401).json({error:"wrong credentials"})
+        }
+        return res.status(200).json({message:"login success",token:signToken({userId:user.id,role:user.role})})
     })
     return app
 }

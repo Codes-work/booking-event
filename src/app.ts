@@ -4,6 +4,7 @@ import type { Db } from "./db.js";
 import bcrypt from "bcryptjs";
 import { signToken } from "./token.js";
 import { authenticate,requireAdmin } from "./middleware/auth.js";
+import validateTicketCount from "./validateTicketCount.js";
 export function createApp(db:Db){
     const app = express()
     app.use(express.json())
@@ -82,6 +83,55 @@ export function createApp(db:Db){
         ORDER BY date_time ASC
     `   ).all(new Date().toISOString());
         return res.status(200).json({events});
+    })
+    app.post('/api/events/:id/book',authenticate,(req,res)=>{
+        const event = db.prepare(`
+            SELECT * FROM events
+            WHERE id=?`).get(req.params.id) as any;
+        if(!event){
+            return res.status(404).json({error:"event not found"})
+        }
+        if(new Date(event.date_time).getTime() < Date.now()){
+            return res.status(400).json({error:"cannot book a past event"})
+        }
+        try{ 
+            validateTicketCount(req.body.tickets, event.seats_available)
+
+        }catch(error){
+            return res.status(400).json({
+                error: error instanceof Error ? error.message : 'invalid ticket count'
+            });
+        }
+        try{
+            const tickets = req.body.tickets
+            const bookTicket = db.transaction(()=>{
+                const result = db.prepare(`
+                    UPDATE events
+                    SET seats_available = seats_available - ?
+                    WHERE id = ? AND seats_available >= ?`)
+                    .run(tickets,event.id,tickets)
+                const booking = db.prepare(`
+                    INSERT INTO bookings
+                    (event_id, user_id, tickets, total_price, booked_at)
+                    VALUES (?, ?, ?, ?, ?)
+                `).run(
+                    event.id,
+                    req.user!.userId,
+                    tickets,
+                    event.price * tickets,
+                    new Date().toISOString()
+                );
+                return booking.lastInsertRowid;
+            }); 
+            const bookingId = bookTicket()
+            return res.status(201).json({
+                message: "Booking successful",
+                bookingId
+            });
+        }catch(error){
+            console.error(error);
+            return res.status(500).json({error: "Something went wrong"});
+        }
     })
     return app
 }

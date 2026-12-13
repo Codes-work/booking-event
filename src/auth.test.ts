@@ -3,7 +3,7 @@ import { createApp } from "./app.js";
 import { createDb} from "./db.js";
 import bcrypt from "bcryptjs";
 import { verifyToken } from "./token.js";
-
+import { registerAndLogin } from "./testHelpers.js";
 test('should register a user with valid details and return 201',async()=>{
     const res = await request(createApp(createDb(':memory:'))).post('/api/auth/register').send({
     "name":"tester",
@@ -194,4 +194,32 @@ test.each([
     })
     expect(res.status).toBe(400)
     expect(res.body.error).toBe("invalid data")
+})
+
+test.each([
+    ['No token','','authentication required'],
+    ['A garbage token','Bearer not-a-real-token','invalid or expired token'],
+])
+('should return 401 when there is %s',async(_label,token,expectedError)=>{
+    const db = createDb(':memory:');
+    const app = createApp(db);
+    const req = request(app).post('/api/events');
+        if (token) {
+            req.set('Authorization', token);
+        }
+    const res = await req.send({});
+    expect(res.status).toBe(401)
+    expect(res.body.error).toBe(expectedError)
+})
+
+test('should return 403 for a valid non-admin token',async()=>{
+    const db = createDb(':memory:');
+    const app = createApp(db);
+    const userToken = await registerAndLogin(app, db, { email: 'user@example.com' });
+
+    const res = await request(app)
+        .post('/api/events')
+        .set('Authorization',`Bearer ${userToken}`)
+        .send({})
+    expect(res.status).toBe(403)    
 })
